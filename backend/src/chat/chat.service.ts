@@ -149,7 +149,6 @@ export class ChatService {
   private buildFollowUps(intent: string, hasDiagnostic: boolean): string[] {
     if (hasDiagnostic) {
       return [
-        'Which integrations do I need?',
         'Show a relevant case study',
         'How does Heizen handle security?',
       ];
@@ -157,14 +156,12 @@ export class ChatService {
     if (intent === 'requirement_gathering' || intent === 'consultation_request') {
       return [
         'Calculate my estimated ROI',
-        'Can you integrate with SAP?',
         'Explore Case Studies',
       ];
     }
     return [
       'Explain three-way matching',
       'Diagnose my supply chain',
-      'Explore Case Studies',
     ];
   }
 

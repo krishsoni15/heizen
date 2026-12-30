@@ -17,34 +17,57 @@ function renderInline(
   citations?: Citation[],
   onSelectCitation?: (cite: Citation) => void,
 ): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g);
-  return parts.map((part, idx) => {
+  // Matches **bold**, *italic*, `code`, and single or multi-citation brackets like [1] or [1, 3, 4]
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[\d+(?:\s*,\s*\d+)*\])/g);
+  const nodes: React.ReactNode[] = [];
+
+  parts.forEach((part, idx) => {
+    if (!part) return;
     if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+      nodes.push(<strong key={idx}>{part.slice(2, -2)}</strong>);
+      return;
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      nodes.push(<em key={idx}>{part.slice(1, -1)}</em>);
+      return;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={idx}>{part.slice(1, -1)}</code>;
+      nodes.push(<code key={idx}>{part.slice(1, -1)}</code>);
+      return;
     }
-    const citeMatch = part.match(/^\[(\d+)\]$/);
+    const citeMatch = part.match(/^\[(\d+(?:\s*,\s*\d+)*)\]$/);
     if (citeMatch) {
-      const num = parseInt(citeMatch[1], 10);
-      const cite = citations?.find((c) => c.index === num);
-      if (cite) {
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => onSelectCitation?.(cite)}
-            className="hz-cite-pill"
-            title={`Preview source: ${cite.title} (${Math.round(cite.score * 100)}%)`}
-          >
-            {num}
-          </button>
-        );
+      const nums = citeMatch[1]
+        .split(',')
+        .map((n) => parseInt(n.trim(), 10))
+        .filter((n) => !Number.isNaN(n));
+      const matched = nums
+        .map((num) => ({ num, cite: citations?.find((c) => c.index === num) }))
+        .filter((x) => Boolean(x.cite));
+
+      if (matched.length > 0) {
+        matched.forEach(({ num, cite }) => {
+          nodes.push(
+            <button
+              key={`${idx}-${num}`}
+              type="button"
+              onClick={() => onSelectCitation?.(cite!)}
+              className="hz-cite-pill"
+              title={`Preview source: ${cite!.title}`}
+            >
+              {num}
+            </button>,
+          );
+        });
+        return;
       }
+      // If citation index wasn't in the displayed deduplicated subset, keep UI clean instead of raw [2, 3, 4]
+      return;
     }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
+    nodes.push(<React.Fragment key={idx}>{part}</React.Fragment>);
   });
+
+  return nodes;
 }
 
 export const MarkdownText: React.FC<Props> = ({ content, citations, onSelectCitation }) => {
