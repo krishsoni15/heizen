@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heizen AI Demo — Leads Dashboard (Local Dev)</title>
+  <style>
+    :root {
+      --primary: #0e3e56;
+      --primary-mid: #30647e;
+      --accent: #5c95a8;
+      --cream: #fbf9f4;
+      --border: rgba(14, 62, 86, 0.14);
+      --text: #1c2429;
+      --muted: #5a6a74;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, #0e3e56 0%, #1c506b 100%);
+      color: #fbf9f4;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(172, 203, 210, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    header a {
+      color: #d6ebf0;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat-value {
+      margin-top: 6px;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--primary);
+    }
+    button.refresh {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--cream);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: #f8f6f0;
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    tbody tr:hover {
+      background: #f4f9fb;
+    }
+    .score-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      background: #e6f0f3;
+      color: var(--primary);
+    }
+    .score-pill.high {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+      text-transform: capitalize;
+    }
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 62, 86, 0.35);
+      display: none;
+      justify-content: flex-end;
+      z-index: 100;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(460px, 100vw);
+      height: 100%;
+      background: #fff;
+      padding: 22px;
+      overflow-y: auto;
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.18);
+    }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-group {
+      margin-bottom: 14px;
+    }
+    .detail-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .detail-val {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      margin: 2px 4px 2px 0;
+      border-radius: 6px;
+      background: #eef5f7;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Heizen AI — Demo Leads Dashboard</h1>
+      <div style="margin-top:6px; display:flex; gap:10px; align-items:center;">
+        <span class="badge">Local Dev Only • Demo Submissions</span>
+        <span id="storageBadge" class="badge">Loading…</span>
+      </div>
+    </div>
+    <a href="/">← Back to Website</a>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total Leads</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High Priority (≥70)</div>
+        <div class="stat-value" id="statHigh">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Consultation Requests</div>
+        <div class="stat-value" id="statConsult">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Most Requested Services</div>
+        <div class="stat-sub" id="statServices">No data yet</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Captured Demo Leads</h2>
+        <button class="refresh" onclick="loadLeads()">Refresh</button>
+      </div>
+      <div id="tableWrap">
+        <div class="empty">Loading real database records…</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="drawer-backdrop" id="backdrop" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 style="margin:0; font-size:17px; color:#0e3e56;" id="drawerTitle">Lead Details</h2>
+        <button class="refresh" onclick="closeDrawer()">Close</button>
+      </div>
+      <div id="drawerBody"></div>
+    </div>
+  </div>
+
+  <script>
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let currentLeads = [];
+
+    async function loadLeads() {
+      try {
+        const healthRes = await fetch('/api/health');
+        if (healthRes.ok) {
+          const h = await healthRes.json();
+          document.getElementById('storageBadge').textContent = 'Storage: ' + h.storageMode;
+        }
+
+        const res = await fetch('/api/admin/leads');
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          document.getElementById('tableWrap').innerHTML =
+            '<div class="empty">Access restricted or backend offline: ' + esc(err.message || res.status) + '</div>';
+          return;
+        }
+
+        const data = await res.json();
+        currentLeads = data.leads || [];
+        document.getElementById('statTotal').textContent = data.summary.totalLeads;
+        document.getElementById('statHigh').textContent = data.summary.highPriorityLeads;
+        document.getElementById('statConsult').textContent = data.summary.consultationRequests;
+        document.getElementById('statServices').innerHTML =
+          data.summary.topServices.length > 0
+            ? data.summary.topServices.map(s => `<span class="tag">${esc(s.name)} (${s.count})</span>`).join('')
+            : 'No requested services recorded yet.';
+
+        if (currentLeads.length === 0) {
+          document.getElementById('tableWrap').innerHTML =
+            '<div class="empty">No demo leads saved yet. Complete a requirement-gathering conversation inside the chat widget (or POST /api/leads) to see real records here.</div>';
+          return;
+        }
+
+        const rows = currentLeads.map((l, idx) => `
+          <tr onclick="openDrawer(${idx})">
+            <td><strong>${esc(l.company_name || '—')}</strong><div style="font-size:11px;color:#5a6a74;">${esc(l.customer_name || '')}</div></td>
+            <td>${esc(l.industry || '—')}</td>
+            <td>${esc((l.requirement || '—').slice(0, 80))}${(l.requirement || '').length > 80 ? '…' : ''}</td>
+            <td><span class="score-pill ${l.lead_score >= 70 ? 'high' : ''}">${esc(l.lead_score)}/100</span></td>
+            <td><span class="status-pill">${esc(String(l.status).replace(/_/g, ' '))}</span></td>
+          </tr>
+        `).join('');
+
+        document.getElementById('tableWrap').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Industry</th>
+                <th>Requirement</th>
+                <th>Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } catch (e) {
+        document.getElementById('tableWrap').innerHTML =
+          '<div class="empty">Could not load leads: ' + esc(e.message) + '</div>';
+      }
+    }
+
+    function openDrawer(idx) {
+      const l = currentLeads[idx];
+      if (!l) return;
+      document.getElementById('drawerTitle').textContent = l.company_name || 'Lead Details';
+      document.getElementById('drawerBody').innerHTML = `
+        <div class="detail-group"><div class="detail-label">Lead Score</div><div class="detail-val"><span class="score-pill ${l.lead_score >= 70 ? 'high' : ''}">${esc(l.lead_score)}/100</span></div></div>
+        <div class="detail-group"><div class="detail-label">Customer</div><div class="detail-val">${esc(l.customer_name || '—')} • ${esc(l.email || 'No email')}</div></div>
+        <div class="detail-group"><div class="detail-label">Industry</div><div class="detail-val">${esc(l.industry || '—')}</div></div>
+        <div class="detail-group"><div class="detail-label">Current System</div><div class="detail-val">${esc(l.current_system || '—')}</div></div>
+        <div class="detail-group"><div class="detail-label">Requirement</div><div class="detail-val">${esc(l.requirement || '—')}</div></div>
+        <div class="detail-group"><div class="detail-label">AI Summary</div><div class="detail-val">${esc(l.ai_summary || '—')}</div></div>
+        <div class="detail-group"><div class="detail-label">Suggested Features</div><div class="detail-val">${(l.suggested_features || []).length ? l.suggested_features.map(f => `<span class="tag">${esc(f)}</span>`).join('') : '—'}</div></div>
+        <div class="detail-group"><div class="detail-label">Integrations</div><div class="detail-val">${(l.integrations || []).length ? l.integrations.map(f => `<span class="tag">${esc(f)}</span>`).join('') : '—'}</div></div>
+        <div class="detail-group"><div class="detail-label">Budget / Timeline</div><div class="detail-val">${esc(l.budget || '—')} / ${esc(l.timeline || '—')}</div></div>
+        <div class="detail-group"><div class="detail-label">Submitted</div><div class="detail-val">${esc(new Date(l.created_at).toLocaleString())} (Local Demo Only)</div></div>
+      `;
+      document.getElementById('backdrop').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('backdrop').classList.remove('open');
+    }
+
+    loadLeads();
+  </script>
+</body>
+</html>
+

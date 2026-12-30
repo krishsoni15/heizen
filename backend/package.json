@@ -1,0 +1,31 @@
+{
+  "name": "heizen-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NestJS backend for Heizen AI Business Assistant (RAG, Streaming, Lead Qualification)",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "ts-node src/main.ts",
+    "ingest": "ts-node src/rag/ingest.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3"
+  }
+}
+
