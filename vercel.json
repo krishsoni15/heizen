@@ -5,7 +5,11 @@
       "root": ".",
       "runtime": "node",
       "entrypoint": "server.js",
-      "includeFiles": "{assets/**,images/**,pages/**,admin/**,widget/dist/**,architecture/dist/**,index.html}",
+      "functions": {
+        "server.js": {
+          "includeFiles": "{assets/**,images/**,pages/**,admin/**,widget/dist/**,architecture/dist/**,index.html}"
+        }
+      },
       "bindings": [
         {
           "type": "service",
@@ -24,7 +28,11 @@
       "root": "backend",
       "framework": "nestjs",
       "buildCommand": "npm install && npm run build",
-      "includeFiles": "data/**"
+      "functions": {
+        "dist/main.js": {
+          "includeFiles": "data/**"
+        }
+      }
     },
     "widget": {
       "root": "widget",
