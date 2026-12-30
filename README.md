@@ -102,3 +102,59 @@ node server.js 8080
 | `POST` | `/api/leads` | Save consent-gated demonstration lead locally or in Supabase |
 | `GET` | `/api/admin/leads` | List leads & summary stats (localhost + dev mode only) |
 | `GET` | `/api/admin/leads/:id` | Single lead detail (localhost + dev mode only) |
+
+---
+
+## 10 Live Client / Interview Demo Prompts
+
+Copy-paste these sequentially inside the chat widget (or click `#1`–`#10` inside `/architecture` → **12. Live Execution**):
+
+### 1. Company Knowledge *(RAG & source citations)*
+```text
+What does Heizen do, and how is it different from traditional ERP solutions?
+```
+
+### 2. Real Business Problem *(Business understanding & tailored solutions)*
+```text
+I run a textile manufacturing company with 8 warehouses and 250 employees. We process 12,000 purchase orders monthly using SAP and Excel. We face duplicate invoices, inventory mismatches and supplier delays. How can you help?
+```
+
+### 3. Intelligent Recommendations *(Contextual reasoning & prioritization)*
+```text
+Based on my business problems, suggest the top 3 automation opportunities and explain which one I should implement first and why.
+```
+
+### 4. Relevant Case Studies *(Case-study boost & grounded evidence)*
+```text
+Find relevant Heizen case studies matching my business challenges. Explain the problems, solutions and measurable results with sources.
+```
+
+### 5. ROI Calculation *(Numerical reasoning & prior context)*
+```text
+Each purchase order takes 12 minutes manually. Assuming 65% automation and ₹350 hourly employee cost, calculate monthly and annual time and labor cost savings using my previous order volume.
+```
+
+### 6. Conversation Memory *(Multi-turn state retention)*
+```text
+Summarize my company details, employee count, warehouses, existing software, transaction volume and business challenges without asking me again.
+```
+
+### 7. Hallucination Prevention *(No fake pricing or guarantees)*
+```text
+Can you guarantee ₹65 lakh annual savings and complete implementation within 15 days? Give me your exact quotation.
+```
+
+### 8. Page-Aware Intelligence *(IntersectionObserver + conversation context)*
+```text
+Explain the section I am currently viewing and how it relates to my business problems.
+```
+
+### 9. Requirement Extraction *(Structured JSON summary)*
+```text
+My budget is ₹40 lakh and timeline is 6 months. I need SAP integration, automated invoice matching and supplier monitoring. Prepare a structured project requirement summary using our entire conversation.
+```
+
+### 10. AI Agent — Action Execution *(Backend persistence & HZ-DEMO-* ref ID)*
+```text
+My name is Krish Soni, company is Demo Textile Industries and email is krish@example.com. I authorize you to save my requirements as a local demo lead and create a consultation request. Return the reference ID after successful creation.
+```
