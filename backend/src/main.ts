@@ -34,8 +34,8 @@ async function bootstrap() {
     credentials: false,
   });
 
-  await app.listen(APP_CONFIG.port, '127.0.0.1');
-  console.log(`\nHeizen AI NestJS backend listening on http://127.0.0.1:${APP_CONFIG.port}`);
+  await app.listen(APP_CONFIG.port, '0.0.0.0');
+  console.log(`\nHeizen AI NestJS backend listening on http://0.0.0.0:${APP_CONFIG.port}`);
   console.log(`Environment: ${APP_CONFIG.nodeEnv} | Admin API: ${APP_CONFIG.isDev ? 'ENABLED (localhost only)' : 'DISABLED'}\n`);
 }
 

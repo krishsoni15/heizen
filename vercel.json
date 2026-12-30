@@ -5,6 +5,7 @@
       "root": ".",
       "runtime": "node",
       "entrypoint": "server.js",
+      "includeFiles": "{assets/**,images/**,pages/**,admin/**,widget/dist/**,architecture/dist/**,index.html}",
       "bindings": [
         {
           "type": "service",
@@ -22,7 +23,8 @@
     "heizen-ai-backend": {
       "root": "backend",
       "framework": "nestjs",
-      "buildCommand": "npm install && npm run build"
+      "buildCommand": "npm install && npm run build",
+      "includeFiles": "data/**"
     },
     "widget": {
       "root": "widget",

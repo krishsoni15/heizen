@@ -98,7 +98,11 @@ export class DatabaseService implements OnModuleInit {
   private localLeads: LeadRecord[] = [];
 
   onModuleInit(): void {
-    fs.mkdirSync(APP_CONFIG.localDataDir, { recursive: true });
+    try {
+      fs.mkdirSync(APP_CONFIG.localDataDir, { recursive: true });
+    } catch {
+      // Read-only serverless filesystem (e.g. Vercel /var/task)
+    }
 
     if (hasSupabaseCredentials()) {
       this.supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseServiceRoleKey, {
@@ -177,14 +181,24 @@ export class DatabaseService implements OnModuleInit {
   }
 
   private saveLocalKnowledge(): void {
-    fs.mkdirSync(APP_CONFIG.localDataDir, { recursive: true });
-    this.localKnowledge.updatedAt = new Date().toISOString();
-    fs.writeFileSync(this.knowledgePath, JSON.stringify(this.localKnowledge, null, 2));
+    try {
+      fs.mkdirSync(APP_CONFIG.localDataDir, { recursive: true });
+      this.localKnowledge.updatedAt = new Date().toISOString();
+      fs.writeFileSync(this.knowledgePath, JSON.stringify(this.localKnowledge, null, 2));
+    } catch {
+      // Read-only filesystem in serverless mode; keep in memory
+    }
   }
 
   private saveLocalLeads(): void {
-    fs.mkdirSync(APP_CONFIG.localDataDir, { recursive: true });
-    fs.writeFileSync(this.leadsPath, JSON.stringify(this.localLeads, null, 2));
+    try {
+      const writableDir = process.env.VERCEL ? '/tmp/heizen-data' : APP_CONFIG.localDataDir;
+      fs.mkdirSync(writableDir, { recursive: true });
+      const target = process.env.VERCEL ? path.join(writableDir, 'leads_store.json') : this.leadsPath;
+      fs.writeFileSync(target, JSON.stringify(this.localLeads, null, 2));
+    } catch {
+      // Read-only filesystem fallback; keep in memory for active instance
+    }
   }
 
   async findDocumentBySourceUrl(sourceUrl: string): Promise<StoredDocument | null> {

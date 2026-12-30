@@ -66,6 +66,22 @@ function findFileRecursive(dir, targetName, maxDepth = 6) {
 }
 
 function resolveFile(requestedPath) {
+  // Fast-path mapping for Next.js static assets into local assets/ folders
+  const nextStaticMap = [
+    ['/_next/static/css/', path.join('assets', 'css')],
+    ['/_next/static/chunks/', path.join('assets', 'js')],
+    ['/_next/static/media/', path.join('assets', 'fonts')],
+  ];
+  for (const [prefix, targetDir] of nextStaticMap) {
+    if (requestedPath.startsWith(prefix)) {
+      const base = path.basename(requestedPath.split('?')[0]);
+      const direct = path.join(ROOT, targetDir, base);
+      if (fs.existsSync(direct) && fs.statSync(direct).isFile()) {
+        return direct;
+      }
+    }
+  }
+
   let localPath = path.join(ROOT, requestedPath);
 
   // Security: prevent path traversal outside ROOT
@@ -235,7 +251,10 @@ const server = http.createServer((req, res) => {
   const parsed = new URL(req.url, 'http://' + host);
   let pathname = decodeURIComponent(parsed.pathname || '/');
 
-  res.setHeader('Access-Control-Allow-Origin', 'http://localhost:' + PORT);
+  const originHeader = req.headers.origin;
+  if (originHeader) {
+    res.setHeader('Access-Control-Allow-Origin', originHeader);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
