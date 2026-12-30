@@ -272,10 +272,10 @@ const server = http.createServer((req, res) => {
   // Serve embeddable React chat widget bundle (check widget/dist and assets/js fallback for serverless)
   if (pathname === '/widget/heizen-ai-widget.js') {
     const candidates = [
-      path.join(ROOT, 'widget', 'dist', 'heizen-ai-widget.js'),
       path.join(ROOT, 'assets', 'js', 'heizen-ai-widget.js'),
-      path.join(process.cwd(), 'widget', 'dist', 'heizen-ai-widget.js'),
       path.join(process.cwd(), 'assets', 'js', 'heizen-ai-widget.js'),
+      path.join(ROOT, 'widget', 'dist', 'heizen-ai-widget.js'),
+      path.join(process.cwd(), 'widget', 'dist', 'heizen-ai-widget.js'),
     ];
     const widgetPath = candidates.find((p) => fs.existsSync(p));
     if (widgetPath) {
