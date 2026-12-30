@@ -154,6 +154,31 @@ const DEMO_SAFETY_AND_WIDGET_SNIPPET = `
       return origFetch(input, init);
     };
   }
+  // Inject subtle "Architecture" button inside top navbar (dev/demo only)
+  function injectNavbarArchLink() {
+    if (document.getElementById('hz-nav-arch-link')) return;
+    var header = document.querySelector('header');
+    if (!header) return;
+    var cta = Array.from(header.querySelectorAll('a, button')).find(function(el) {
+      return /Book a Diagnostic/i.test(el.textContent || '');
+    });
+    if (!cta || !cta.parentElement) return;
+    var link = document.createElement('a');
+    link.id = 'hz-nav-arch-link';
+    link.href = '/architecture';
+    link.textContent = 'Architecture';
+    link.title = 'Explore System Architecture, RAG Pipeline & 10 Live Demo Prompts';
+    link.style.cssText = 'display:inline-flex;align-items:center;padding:6px 11px;margin-right:8px;border-radius:8px;font-size:13px;font-weight:600;color:#0e3e56;background:rgba(14,62,86,0.08);border:1px solid rgba(14,62,86,0.18);text-decoration:none;white-space:nowrap;transition:all 0.15s ease;';
+    link.onmouseenter = function() { link.style.background = '#0e3e56'; link.style.color = '#ffffff'; };
+    link.onmouseleave = function() { link.style.background = 'rgba(14,62,86,0.08)'; link.style.color = '#0e3e56'; };
+    cta.parentElement.insertBefore(link, cta);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(injectNavbarArchLink, 250); });
+  } else {
+    setTimeout(injectNavbarArchLink, 250);
+  }
+  setTimeout(injectNavbarArchLink, 1200);
 })();
 </script>
 <script src="/widget/heizen-ai-widget.js" defer></script>

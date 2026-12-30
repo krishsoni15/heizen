@@ -214,8 +214,48 @@ export const App: React.FC = () => {
         return (
           <>
             <div className="arch-eyebrow">05 • RAG Pipeline</div>
-            <h1 className="arch-h1">Hybrid Retrieval, RRF &amp; MMR</h1>
-            <p className="arch-lead">Example query (simulated walkthrough): <em>&quot;How can Heizen automate invoice reconciliation?&quot;</em> — click any stage to inspect it.</p>
+            <h1 className="arch-h1">Hybrid Retrieval, RRF &amp; MMR Algorithm</h1>
+            <p className="arch-lead">Example query (simulated walkthrough): <em>&quot;How can Heizen automate invoice reconciliation?&quot;</em> — click any stage below to inspect it.</p>
+            <div className="arch-diagram-box" style={{ marginBottom: 14 }}>
+              <svg viewBox="0 0 860 190" width="100%" style={{ minWidth: 680, display: 'block' }}>
+                <defs>
+                  <marker id="rag-arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                    <path d="M0,0 L7,3.5 L0,7 Z" fill="#2dd4bf" />
+                  </marker>
+                </defs>
+                {/* Dual parallel retrieval branches */}
+                <line x1="125" y1="95" x2="180" y2="50" stroke="#38bdf8" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                <line x1="125" y1="95" x2="180" y2="140" stroke="#34d399" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                <line x1="330" y1="50" x2="390" y2="95" stroke="#38bdf8" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                <line x1="330" y1="140" x2="390" y2="95" stroke="#34d399" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                <line x1="530" y1="95" x2="575" y2="95" stroke="#2dd4bf" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                <line x1="705" y1="95" x2="745" y2="95" stroke="#2dd4bf" strokeWidth="1.8" className="arch-edge-animated" markerEnd="url(#rag-arr)" />
+                {/* Nodes */}
+                <rect x="12" y="68" width="113" height="54" rx="9" fill="#0f2030" stroke="#2dd4bf" strokeWidth="1.6" />
+                <text x="68" y="92" textAnchor="middle" fill="#e6f0f6" fontSize="11.5" fontWeight="700">Query Rewrite</text>
+                <text x="68" y="109" textAnchor="middle" fill="#8ea9ba" fontSize="9.5" fontFamily="monospace">Standalone Q</text>
+
+                <rect x="180" y="23" width="150" height="54" rx="9" fill="#0f2030" stroke="#38bdf8" strokeWidth="1.6" />
+                <text x="255" y="47" textAnchor="middle" fill="#e0f2fe" fontSize="11.5" fontWeight="700">Vector Search</text>
+                <text x="255" y="64" textAnchor="middle" fill="#7dd3fc" fontSize="9.5" fontFamily="monospace">Cosine • Top 10 (768d)</text>
+
+                <rect x="180" y="113" width="150" height="54" rx="9" fill="#0f2030" stroke="#34d399" strokeWidth="1.6" />
+                <text x="255" y="137" textAnchor="middle" fill="#d1fae5" fontSize="11.5" fontWeight="700">Keyword Search</text>
+                <text x="255" y="154" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontFamily="monospace">FTS / TF • Top 10</text>
+
+                <rect x="390" y="68" width="140" height="54" rx="9" fill="#123244" stroke="#2dd4bf" strokeWidth="1.8" />
+                <text x="460" y="92" textAnchor="middle" fill="#ccfbf1" fontSize="11.5" fontWeight="700">RRF Fusion</text>
+                <text x="460" y="109" textAnchor="middle" fill="#5eead4" fontSize="9.5" fontFamily="monospace">k=60 + CS Boost</text>
+
+                <rect x="575" y="68" width="130" height="54" rx="9" fill="#123244" stroke="#fbbf24" strokeWidth="1.6" />
+                <text x="640" y="92" textAnchor="middle" fill="#fef3c7" fontSize="11.5" fontWeight="700">MMR Diversity</text>
+                <text x="640" y="109" textAnchor="middle" fill="#fcd34d" fontSize="9.5" fontFamily="monospace">λ=0.72 → Top 5</text>
+
+                <rect x="745" y="68" width="102" height="54" rx="9" fill="#0f2030" stroke="#818cf8" strokeWidth="1.6" />
+                <text x="796" y="92" textAnchor="middle" fill="#e0e7ff" fontSize="11.5" fontWeight="700">Gemini SSE</text>
+                <text x="796" y="109" textAnchor="middle" fill="#a5b4fc" fontSize="9.5" fontFamily="monospace">temp=0.1</text>
+              </svg>
+            </div>
             <div className="arch-flow">
               {RAG_STAGES.map((st, idx) => (
                 <React.Fragment key={st.id}>
