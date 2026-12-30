@@ -5,6 +5,7 @@
  * Supports Single-Page Application (SPA) routing, extensionless clean URLs, and CORS.
  */
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
@@ -60,7 +61,7 @@ function findFileRecursive(dir, targetName, maxDepth = 6) {
         }
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return null;
 }
 
@@ -124,8 +125,7 @@ function resolveFile(requestedPath) {
   return null;
 }
 
-const BACKEND_HOST = process.env.BACKEND_HOST || '127.0.0.1';
-const BACKEND_PORT = parseInt(process.env.BACKEND_PORT || '3001', 10);
+const BACKEND_URL = process.env.BACKEND_URL || `http://${process.env.BACKEND_HOST || '127.0.0.1'}:${process.env.BACKEND_PORT || '3001'}`;
 
 const DEMO_SAFETY_AND_WIDGET_SNIPPET = `
 <script>
@@ -203,15 +203,17 @@ function sanitizeAndInjectHtml(rawHtml) {
 }
 
 function proxyToBackend(req, res) {
-  const proxyReq = http.request(
+  const targetUrl = new URL(req.url, BACKEND_URL);
+  const client = targetUrl.protocol === 'https:' ? https : http;
+  const proxyReq = client.request(
     {
-      hostname: BACKEND_HOST,
-      port: BACKEND_PORT,
-      path: req.url,
+      hostname: targetUrl.hostname,
+      port: targetUrl.port || (targetUrl.protocol === 'https:' ? 443 : 80),
+      path: `${targetUrl.pathname}${targetUrl.search}`,
       method: req.method,
       headers: {
         ...req.headers,
-        host: `${BACKEND_HOST}:${BACKEND_PORT}`,
+        host: targetUrl.host,
       },
     },
     (proxyRes) => {
@@ -223,7 +225,7 @@ function proxyToBackend(req, res) {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json' });
     }
-    res.end(JSON.stringify({ error: 'NestJS backend unavailable on port ' + BACKEND_PORT, detail: err.message }));
+    res.end(JSON.stringify({ error: 'Backend service unavailable', detail: err.message }));
   });
   req.pipe(proxyReq, { end: true });
 }
@@ -323,7 +325,7 @@ const server = http.createServer((req, res) => {
       if (targetPath.startsWith('http://') || targetPath.startsWith('https://')) {
         try {
           targetPath = new URL(targetPath).pathname;
-        } catch {}
+        } catch { }
       }
       if (targetPath.startsWith('/')) {
         pathname = targetPath;

@@ -1,44 +1,47 @@
 {
-  "version": 2,
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "rewrites": [
-    { "source": "/widget/heizen-ai-widget.js", "destination": "/widget/dist/heizen-ai-widget.js" },
-    { "source": "/architecture/assets/:path*", "destination": "/architecture/dist/assets/:path*" },
-    { "source": "/architecture/:path*", "destination": "/architecture/dist/index.html" },
-    { "source": "/architecture", "destination": "/architecture/dist/index.html" },
-    { "source": "/admin", "destination": "/admin/index.html" },
-    { "source": "/about", "destination": "/pages/about.html" },
-    { "source": "/blogs", "destination": "/pages/blogs.html" },
-    { "source": "/blogs/:slug", "destination": "/pages/blogs/:slug.html" },
-    { "source": "/case-studies", "destination": "/pages/case-studies.html" },
-    { "source": "/case-studies/:slug", "destination": "/pages/case-studies/:slug.html" },
-    { "source": "/careers", "destination": "/pages/careers.html" },
-    { "source": "/careers/:slug", "destination": "/pages/careers/:slug.html" },
-    { "source": "/contact", "destination": "/pages/contact.html" },
-    { "source": "/contact-us", "destination": "/pages/contact-us.html" },
-    { "source": "/glossary/:slug", "destination": "/pages/glossary/:slug.html" },
-    { "source": "/whitepapers", "destination": "/pages/whitepapers.html" },
-    { "source": "/whitepapers/:slug", "destination": "/pages/whitepapers/:slug.html" },
-    { "source": "/events/:slug", "destination": "/pages/events/:slug.html" },
-    { "source": "/compare", "destination": "/pages/compare.html" },
-    { "source": "/fragment-ai", "destination": "/pages/fragment-ai.html" },
-    { "source": "/media", "destination": "/pages/media.html" },
-    { "source": "/lab", "destination": "/pages/lab.html" }
-  ],
-  "headers": [
-    {
-      "source": "/widget/(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=3600" }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "runtime": "node",
+      "entrypoint": "server.js",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "heizen-ai-backend",
+          "format": "url",
+          "env": "BACKEND_URL"
+        }
       ]
+    },
+    "architecture": {
+      "root": "architecture",
+      "framework": "vite",
+      "buildCommand": "npm install && npm run build"
+    },
+    "heizen-ai-backend": {
+      "root": "backend",
+      "framework": "nestjs",
+      "buildCommand": "npm install && npm run build"
+    },
+    "widget": {
+      "root": "widget",
+      "framework": "vite",
+      "buildCommand": "npm install && npm run build"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "heizen-ai-backend"
+      }
     },
     {
       "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
-      ]
+      "destination": {
+        "service": "app"
+      }
     }
   ]
 }
