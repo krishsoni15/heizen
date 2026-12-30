@@ -59,6 +59,11 @@ export interface RagTraceTelemetry {
   generationLatencyMs: number;
   totalResponseTimeMs: number;
   groundingDecision: string;
+  fallbackReason?: string | null;
+  pageUrl?: string | null;
+  visibleSection?: string | null;
+  exactKeywordMatches?: number;
+  contextSentPreview?: string | null;
   toolStatus: string;
   leadCreationStatus?: string;
   pipelineStages: {

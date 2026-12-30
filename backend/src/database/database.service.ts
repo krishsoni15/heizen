@@ -353,6 +353,9 @@ export class DatabaseService implements OnModuleInit {
       .split(/\s+/)
       .filter((t) => t.length >= 2 && !stopWords.has(t));
 
+    // Preserve multi-char exact phrases/acronyms (e.g. "soc 2", "iso 27001")
+    const normalizedQuery = query.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+
     if (terms.length === 0) return [];
 
     const docMap = new Map(this.localKnowledge.documents.map((d) => [d.id, d]));
@@ -369,13 +372,16 @@ export class DatabaseService implements OnModuleInit {
 
       for (const term of terms) {
         let termScore = 0;
-        if (titleText.includes(term)) termScore += 3.0;
-        if (headingText.includes(term)) termScore += 2.2;
-        if (bodyText.includes(term)) {
-          // Bounded TF so long chunks don't dominate unfairly
-          const regex = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g');
-          const matches = (bodyText.match(regex) || []).length;
-          termScore += Math.min(2.5, 0.8 + matches * 0.35);
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const wordRegex = new RegExp(`\\b${escaped}\\b`, 'g');
+        const titleHits = (titleText.match(wordRegex) || []).length;
+        const headingHits = (headingText.match(wordRegex) || []).length;
+        const bodyHits = (bodyText.match(wordRegex) || []).length;
+
+        if (titleHits > 0) termScore += 3.5;
+        if (headingHits > 0) termScore += 3.0;
+        if (bodyHits > 0) {
+          termScore += Math.min(3.5, 1.4 + bodyHits * 0.45);
         }
         if (termScore > 0) {
           matchedTerms++;
@@ -383,9 +389,16 @@ export class DatabaseService implements OnModuleInit {
         }
       }
 
+      // Bonus for exact multi-word phrase match (e.g. "soc 2 type ii", "iso 27001", "three-way matching")
+      if (normalizedQuery.length >= 5 && terms.length >= 2 && terms.length <= 5) {
+        if (bodyText.includes(normalizedQuery) || headingText.includes(normalizedQuery)) {
+          score += 2.5;
+        }
+      }
+
       if (matchedTerms > 0) {
         const coverageBoost = matchedTerms / terms.length;
-        const normalized = Math.min(0.99, (score / (terms.length * 4.5)) * 0.65 + coverageBoost * 0.35);
+        const normalized = Math.min(0.99, (score / (terms.length * 4.2)) * 0.6 + coverageBoost * 0.4);
         scored.push({
           ...chunk,
           title: chunk.title || doc?.title || 'Untitled',

@@ -59,6 +59,7 @@ export class ChatController {
           onMeta: () => {},
         },
         body.conversationState,
+        body.pageContext,
       );
       return {
         reply: result.reply || reply,
@@ -108,6 +109,7 @@ export class ChatController {
           onMeta: (meta) => writeEvent('meta', meta),
         },
         body.conversationState,
+        body.pageContext,
       );
       writeEvent('done', { ok: true });
     } catch (err) {

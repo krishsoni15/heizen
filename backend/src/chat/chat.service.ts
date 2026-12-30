@@ -14,6 +14,7 @@ import {
   ChatHistoryMessage,
   ConversationState,
   ExtractedRequirements,
+  PageContextDto,
   RagTraceTelemetry,
 } from './dto/chat.dto';
 
@@ -216,28 +217,56 @@ export class ChatService {
     return heuristic;
   }
 
-  /** Rewrite ambiguous follow-up questions into standalone search queries using recent context */
-  private async rewriteQuery(message: string, history: ChatHistoryMessage[]): Promise<string> {
-    if (!this.gemini.isConfigured() || history.length === 0) return message;
+  /** Rewrite ambiguous/contextual follow-up questions using page context + conversation history */
+  private async rewriteQuery(
+    message: string,
+    history: ChatHistoryMessage[],
+    safePageContext?: { pagePath: string; pageTitle: string; sectionHeading: string },
+  ): Promise<string> {
+    const isDeicticSection =
+      /\b(this section|this page|this part|this feature|this quote|explain this|tell me more about this|what does this mean)\b/i.test(
+        message,
+      );
+    const isShortWhatAbout = /^(what about|tell me about|explain)\s+[a-z0-9\s-]{2,40}\??$/i.test(message.trim());
+
+    // Deterministic contextual enrichment for "Explain this section" / "What about X?"
+    if (isDeicticSection && safePageContext?.sectionHeading) {
+      return `${safePageContext.sectionHeading} (${safePageContext.pageTitle || 'Heizen'}): ${message}`;
+    }
+
+    if (!this.gemini.isConfigured()) {
+      if (isShortWhatAbout) {
+        return `Heizen website ${message.replace(/[?]/g, '')}`;
+      }
+      return message;
+    }
+
+    if (history.length === 0 && !isShortWhatAbout && !isDeicticSection) return message;
     const looksLikeFollowUp =
-      message.split(/\s+/).length <= 8 || /\b(it|that|this|they|them|those|same|more|also|about)\b/i.test(message);
+      isShortWhatAbout ||
+      isDeicticSection ||
+      message.split(/\s+/).length <= 8 ||
+      /\b(it|that|this|they|them|those|same|more|also|about)\b/i.test(message);
     if (!looksLikeFollowUp) return message;
 
     const recent = history
       .slice(-4)
       .map((m) => `${m.role.toUpperCase()}: ${m.content.slice(0, 260)}`)
       .join('\n');
+    const pageHint = safePageContext?.sectionHeading
+      ? `\nVisible website section: "${safePageContext.sectionHeading}" on page "${safePageContext.pageTitle}"`
+      : '';
 
     try {
       const res = await this.gemini.generate(
         QUERY_REWRITE_PROMPT,
-        `History:\n${recent}\n\nLatest question: ${message}`,
+        `History:\n${recent || '(none)'}${pageHint}\n\nLatest question: ${message}`,
         80,
       );
       const rewritten = res.text.replace(/^["']|["']$/g, '').trim();
       return rewritten.length >= 3 && rewritten.length <= 240 ? rewritten : message;
     } catch {
-      return message;
+      return isShortWhatAbout ? `Heizen website ${message}` : message;
     }
   }
 
@@ -379,10 +408,21 @@ export class ChatService {
     rawHistory: ChatHistoryMessage[] | undefined,
     callbacks: StreamCallbacks,
     incomingState?: Partial<ConversationState>,
+    rawPageContext?: PageContextDto,
   ): Promise<{ reply: string; citations: CitationItem[]; telemetry: RagTraceTelemetry; requirements: ExtractedRequirements | null; conversationState: ConversationState }> {
     const startTotal = Date.now();
     const message = sanitizeText(rawMessage, APP_CONFIG.security.maxMessageLength);
     const history = this.normalizeHistory(rawHistory);
+
+    // Sanitize pageContext (never trust arbitrary raw text from the frontend)
+    const safePageContext = rawPageContext
+      ? {
+          pagePath: sanitizeText(rawPageContext.url || '/', 200).split('?')[0],
+          pageTitle: sanitizeText(rawPageContext.title || '', 120),
+          sectionId: sanitizeText(rawPageContext.sectionId || '', 80),
+          sectionHeading: sanitizeText(rawPageContext.sectionHeading || '', 140),
+        }
+      : undefined;
 
     // Deterministically merge facts extracted from user message into structured state
     let conversationState = mergeConversationState(incomingState, extractDeterministicFacts(message));
@@ -420,7 +460,7 @@ export class ChatService {
     }
 
     // 5. Query rewriting + Hybrid RAG with RRF (k=60) + Case-Study Boost + MMR
-    const rewrittenQuery = await this.rewriteQuery(message, history);
+    const rewrittenQuery = await this.rewriteQuery(message, history, safePageContext);
     const ragResult = await this.rag.runPipeline(rewrittenQuery);
     const { retrieval, citations, contextText, grounded } = ragResult;
 
@@ -567,6 +607,14 @@ export class ChatService {
           ? 'grounded'
           : 'insufficient_evidence';
     telemetry.toolStatus = diagnosticReport ? 'diagnostic-report-generated' : extraction.status;
+    telemetry.pageUrl = safePageContext?.pagePath || null;
+    telemetry.visibleSection = safePageContext?.sectionHeading || safePageContext?.sectionId || null;
+    telemetry.exactKeywordMatches = retrieval.keywordCandidateCount;
+    telemetry.contextSentPreview = contextText ? contextText.slice(0, 600) : null;
+    telemetry.fallbackReason =
+      telemetry.groundingDecision === 'insufficient_evidence'
+        ? 'Insufficient verified evidence in indexed website chunks'
+        : null;
     telemetry.pipelineStages = {
       question: true,
       embedding: retrieval.embeddingDimensions !== null,

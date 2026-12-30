@@ -73,6 +73,40 @@ export const ChatWidget: React.FC = () => {
   const [activeToolCard, setActiveToolCard] = useState<'diagnostic' | 'roi' | null>(null);
   const [previewCitation, setPreviewCitation] = useState<Citation | null>(null);
   const [conversationState, setConversationState] = useState<Record<string, unknown>>({});
+  const visibleSectionRef = useRef<{ sectionId: string; sectionHeading: string }>({
+    sectionId: '',
+    sectionHeading: '',
+  });
+
+  // Page-Aware RAG: track the currently visible website section using IntersectionObserver
+  // Excludes chatbot Shadow DOM root, header, footer, and form inputs
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const candidates = Array.from(document.querySelectorAll('main section, main article, section[id]')).filter(
+      (el) => !el.closest('#heizen-ai-root, header, footer, form'),
+    );
+    if (candidates.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length === 0) return;
+        const el = visible[0].target as HTMLElement;
+        const headingEl = el.querySelector('h1, h2, h3');
+        const heading = (headingEl?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        visibleSectionRef.current = {
+          sectionId: el.id || '',
+          sectionHeading: heading,
+        };
+      },
+      { threshold: [0.15, 0.35, 0.6] },
+    );
+
+    candidates.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const abortRef = useRef<AbortController | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -155,6 +189,12 @@ export const ChatWidget: React.FC = () => {
           message: text,
           history: historyPayload,
           conversationState,
+          pageContext: {
+            url: window.location.pathname,
+            title: document.title,
+            sectionId: visibleSectionRef.current.sectionId,
+            sectionHeading: visibleSectionRef.current.sectionHeading,
+          },
         }),
         signal: controller.signal,
       });

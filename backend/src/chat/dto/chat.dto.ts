@@ -20,11 +20,19 @@ export interface ConversationState {
   email: string | null;
 }
 
+export interface PageContextDto {
+  url?: string;
+  title?: string;
+  sectionId?: string;
+  sectionHeading?: string;
+}
+
 export interface ChatRequestDto {
   message: string;
   sessionId?: string;
   history?: ChatHistoryMessage[];
   conversationState?: Partial<ConversationState>;
+  pageContext?: PageContextDto;
 }
 
 export interface ExtractedRequirements {
@@ -78,6 +86,11 @@ export interface RagTraceTelemetry {
   generationLatencyMs: number;
   totalResponseTimeMs: number;
   groundingDecision: 'grounded' | 'insufficient_evidence' | 'skipped_greeting' | 'blocked_injection' | 'blocked_out_of_scope' | 'missing_gemini_key';
+  fallbackReason?: string | null;
+  pageUrl?: string | null;
+  visibleSection?: string | null;
+  exactKeywordMatches?: number;
+  contextSentPreview?: string | null;
   toolStatus: string;
   leadCreationStatus: string;
   pipelineStages: {

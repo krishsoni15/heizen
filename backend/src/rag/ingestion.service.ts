@@ -97,8 +97,9 @@ export class IngestionService {
     const $ = cheerio.load(html);
 
     // Strip non-content boilerplate, scripts, styles, nav, repeated footers, media controls, and demo widget elements
+    // NOTE: Do NOT remove <button> because Next.js accordions (Security/SOC2/ISO27001/FAQs) wrap <h3>+<p> inside <button>
     $(
-      'script, style, noscript, svg, iframe, template, nav, header, footer, aside, button, form, input, select, textarea, video, audio, source, canvas, [aria-hidden="true"], .sr-only, #heizen-ai-root, .hz-demo-badge',
+      'script, style, noscript, svg, iframe, template, nav, header, footer, aside, form, input, select, textarea, video, audio, source, canvas, [aria-hidden="true"], .sr-only, #heizen-ai-root, .hz-demo-badge',
     ).remove();
 
     const rawTitle = ($('title').first().text() || $('h1').first().text() || relPath)
@@ -128,8 +129,39 @@ export class IngestionService {
       currentParagraphs = [];
     };
 
-    rootEl.find('h1, h2, h3, h4, p, li, blockquote').each((_, el) => {
+    // Extract meaningful text from semantic tags, press attributions, compliance badges, FAQ items, and leaf divs/spans
+    rootEl.find('h1, h2, h3, h4, p, li, blockquote, figcaption, summary, dt, dd, div, span, a, img').each((_, el) => {
       const tag = (el.tagName || '').toLowerCase();
+
+      // Capture meaningful compliance/press alt labels (e.g., "SOC 2 Type II Compliant")
+      if (tag === 'img') {
+        const alt = ($(el).attr('alt') || '').replace(/\s+/g, ' ').trim();
+        if (
+          alt.length >= 10 &&
+          alt.length <= 120 &&
+          !/(^(logo|icon|image|banner|background|avatar|hero|arrow|close|menu|heizen logo))/i.test(alt)
+        ) {
+          const normAlt = alt.toLowerCase();
+          if (!seenSentences.has(normAlt)) {
+            seenSentences.add(normAlt);
+            currentParagraphs.push(alt);
+          }
+        }
+        return;
+      }
+
+      // For generic containers (div, span, a), extract ONLY leaf nodes (no nested block/content elements)
+      // so we capture press cards, attributions ("As reported in Forbes • June 2026"), dates, and badges without duplicating parent containers
+      if (tag === 'div' || tag === 'span' || tag === 'a') {
+        if ($(el).children('h1, h2, h3, h4, p, li, blockquote, div, section, article, ul, ol').length > 0) {
+          return;
+        }
+        // Skip direct text inside an already-captured p/li/blockquote/heading
+        if ($(el).closest('h1, h2, h3, h4, p, li, blockquote, figcaption, summary').length > 0) {
+          return;
+        }
+      }
+
       const text = $(el).text().replace(/\s+/g, ' ').trim();
       if (!text || text.length < 3) return;
 
@@ -139,8 +171,11 @@ export class IngestionService {
         return;
       }
 
-      // Skip ultra-short UI fragments or duplicate boilerplate lines
-      if (text.length < 20) return;
+      // Skip ultra-short UI fragments, pure button words, or duplicate marquee/boilerplate lines
+      if (text.length < 12) return;
+      if (/^(read more|learn more|book a call|book a diagnostic|get started|contact us|view all|close|open|next|prev|previous|back to top)$/i.test(text)) {
+        return;
+      }
       const norm = text.toLowerCase();
       if (seenSentences.has(norm)) return;
       seenSentences.add(norm);

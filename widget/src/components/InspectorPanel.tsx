@@ -88,6 +88,24 @@ export const InspectorPanel: React.FC<Props> = ({ telemetry, onClose }) => {
                   {telemetry.toolStatus} • {telemetry.leadCreationStatus || 'not-triggered'}
                 </div>
               </div>
+              {telemetry.pageUrl && (
+                <div className="hz-kv">
+                  <div className="hz-kv-label">Current Page</div>
+                  <div className="hz-kv-val">{telemetry.pageUrl}</div>
+                </div>
+              )}
+              {telemetry.visibleSection && (
+                <div className="hz-kv">
+                  <div className="hz-kv-label">Visible Section</div>
+                  <div className="hz-kv-val">{telemetry.visibleSection}</div>
+                </div>
+              )}
+              {telemetry.fallbackReason && (
+                <div className="hz-kv" style={{ gridColumn: '1 / -1' }}>
+                  <div className="hz-kv-label">Fallback Reason</div>
+                  <div className="hz-kv-val" style={{ color: '#fbbf24' }}>{telemetry.fallbackReason}</div>
+                </div>
+              )}
               <div className="hz-kv">
                 <div className="hz-kv-label">Model / Temp</div>
                 <div className="hz-kv-val">{telemetry.modelName} / {telemetry.temperature}</div>
