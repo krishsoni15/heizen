@@ -263,23 +263,6 @@ export const ChatWidget: React.FC = () => {
 
   return (
     <>
-      <div className="hz-bottom-left-bar">
-        <div className="hz-demo-badge" title="Local demonstration — tracking & external forms disabled">
-          <span className="hz-demo-dot" />
-          Independent Demo • Not Affiliated with Heizen
-        </div>
-        {showDevInspector && (
-          <a
-            href="/architecture"
-            className="hz-arch-btn"
-            title="Open Interactive Technical Architecture Dashboard (Dev/Demo Only)"
-          >
-            <Network size={13} />
-            Explore Architecture
-          </a>
-        )}
-      </div>
-
       {!open && (
         <button className="hz-launcher" onClick={() => setOpen(true)} aria-label="Open Heizen AI assistant">
           <span className="hz-launcher-icon">
@@ -316,13 +299,22 @@ export const ChatWidget: React.FC = () => {
 
             <div className="hz-header-actions">
               {showDevInspector && (
-                <button
-                  className={`hz-icon-btn ${inspectorOpen ? 'active' : ''}`}
-                  onClick={() => setInspectorOpen((v) => !v)}
-                  title="Toggle AI Inspector (Dev)"
-                >
-                  <Activity size={15} />
-                </button>
+                <>
+                  <a
+                    href="/architecture"
+                    className="hz-icon-btn"
+                    title="Explore Architecture & 10 Demo Prompts"
+                  >
+                    <Network size={14} />
+                  </a>
+                  <button
+                    className={`hz-icon-btn ${inspectorOpen ? 'active' : ''}`}
+                    onClick={() => setInspectorOpen((v) => !v)}
+                    title="Toggle AI Inspector (Dev)"
+                  >
+                    <Activity size={15} />
+                  </button>
+                </>
               )}
               <button className="hz-icon-btn" onClick={resetChat} title="New chat">
                 <RotateCcw size={14} />
