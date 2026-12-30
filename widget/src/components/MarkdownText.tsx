@@ -7,9 +7,14 @@ interface Props {
   onSelectCitation?: (cite: Citation) => void;
 }
 
+function isSafeHref(url: string): boolean {
+  return /^(https?:\/\/|\/)/i.test(url.trim());
+}
+
 /**
- * XSS-safe lightweight Markdown renderer supporting bold, inline code,
- * bullet lists, paragraphs, and interactive [1] citation preview pills.
+ * XSS-safe ChatGPT-quality Markdown renderer supporting:
+ * headings, tables (scrollable), ordered/unordered lists, bold, italic,
+ * inline code, fenced code blocks, blockquotes, safe links, and clickable [1] citations.
  * Never uses dangerouslySetInnerHTML.
  */
 function renderInline(
@@ -17,13 +22,15 @@ function renderInline(
   citations?: Citation[],
   onSelectCitation?: (cite: Citation) => void,
 ): React.ReactNode[] {
-  // Matches **bold**, *italic*, `code`, and single or multi-citation brackets like [1] or [1, 3, 4]
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[\d+(?:\s*,\s*\d+)*\])/g);
+  const tokenRegex =
+    /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|\[\d+(?:\s*,\s*\d+)*\])/g;
+  const parts = text.split(tokenRegex);
   const nodes: React.ReactNode[] = [];
 
   parts.forEach((part, idx) => {
     if (!part) return;
-    if (part.startsWith('**') && part.endsWith('**')) {
+
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       nodes.push(<strong key={idx}>{part.slice(2, -2)}</strong>);
       return;
     }
@@ -31,10 +38,26 @@ function renderInline(
       nodes.push(<em key={idx}>{part.slice(1, -1)}</em>);
       return;
     }
-    if (part.startsWith('`') && part.endsWith('`')) {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       nodes.push(<code key={idx}>{part.slice(1, -1)}</code>);
       return;
     }
+
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, href] = linkMatch;
+      if (isSafeHref(href)) {
+        nodes.push(
+          <a key={idx} href={href} className="hz-md-link" target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+            {label}
+          </a>,
+        );
+        return;
+      }
+      nodes.push(<React.Fragment key={idx}>{label}</React.Fragment>);
+      return;
+    }
+
     const citeMatch = part.match(/^\[(\d+(?:\s*,\s*\d+)*)\]$/);
     if (citeMatch) {
       const nums = citeMatch[1]
@@ -61,48 +84,182 @@ function renderInline(
         });
         return;
       }
-      // If citation index wasn't in the displayed deduplicated subset, keep UI clean instead of raw [2, 3, 4]
       return;
     }
+
     nodes.push(<React.Fragment key={idx}>{part}</React.Fragment>);
   });
 
   return nodes;
 }
 
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+function isTableSeparator(line: string): boolean {
+  return /^\|?[\s:-]+\|[\s|:-]+\|?$/.test(line.trim());
+}
+
 export const MarkdownText: React.FC<Props> = ({ content, citations, onSelectCitation }) => {
   const lines = content.split('\n');
   const blocks: React.ReactNode[] = [];
-  let listItems: string[] = [];
+  let i = 0;
 
-  const flushList = (keyPrefix: string) => {
-    if (listItems.length > 0) {
+  while (i < lines.length) {
+    const rawLine = lines[i];
+    const line = rawLine.trim();
+
+    if (!line) {
+      i++;
+      continue;
+    }
+
+    // Fenced code block ```...```
+    if (line.startsWith('```')) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++; // skip closing fence
       blocks.push(
-        <ul key={`${keyPrefix}-ul`}>
-          {listItems.map((item, i) => (
-            <li key={i}>{renderInline(item, citations, onSelectCitation)}</li>
+        <pre key={`code-${i}`} className="hz-md-pre">
+          <code>{codeLines.join('\n')}</code>
+        </pre>,
+      );
+      continue;
+    }
+
+    // Markdown table
+    if (line.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const headerCells = parseTableRow(line);
+      const bodyRows: string[][] = [];
+      i += 2;
+      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+        bodyRows.push(parseTableRow(lines[i]));
+        i++;
+      }
+      blocks.push(
+        <div key={`tbl-${i}`} className="hz-md-table-wrap">
+          <table className="hz-md-table">
+            <thead>
+              <tr>
+                {headerCells.map((cell, ci) => (
+                  <th key={ci}>{renderInline(cell, citations, onSelectCitation)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((row, ri) => (
+                <tr key={ri}>
+                  {headerCells.map((_, ci) => (
+                    <td key={ci}>{renderInline(row[ci] || '', citations, onSelectCitation)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
+
+    // Heading (#, ##, ###, ####)
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const text = headingMatch[2];
+      const cls = `hz-md-h hz-md-h${level}`;
+      blocks.push(
+        <div key={`h-${i}`} className={cls} role="heading" aria-level={level}>
+          {renderInline(text, citations, onSelectCitation)}
+        </div>,
+      );
+      i++;
+      continue;
+    }
+
+    // Blockquote (>)
+    if (line.startsWith('>')) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      blocks.push(
+        <blockquote key={`bq-${i}`} className="hz-md-blockquote">
+          {renderInline(quoteLines.join(' '), citations, onSelectCitation)}
+        </blockquote>,
+      );
+      continue;
+    }
+
+    // Unordered list (-, *, •)
+    if (/^[-*•]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="hz-md-ul">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item, citations, onSelectCitation)}</li>
           ))}
         </ul>,
       );
-      listItems = [];
+      continue;
     }
-  };
 
-  lines.forEach((rawLine, idx) => {
-    const line = rawLine.trim();
-    if (!line) {
-      flushList(`b-${idx}`);
-      return;
+    // Ordered list (1. 2. 3.)
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={`ol-${i}`} className="hz-md-ol">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item, citations, onSelectCitation)}</li>
+          ))}
+        </ol>,
+      );
+      continue;
     }
-    if (/^[-*•]\s+/.test(line)) {
-      listItems.push(line.replace(/^[-*•]\s+/, ''));
-    } else {
-      flushList(`p-${idx}`);
-      blocks.push(<p key={`p-${idx}`}>{renderInline(line, citations, onSelectCitation)}</p>);
+
+    // Horizontal rule
+    if (/^[-*_]{3,}$/.test(line)) {
+      blocks.push(<hr key={`hr-${i}`} className="hz-md-hr" />);
+      i++;
+      continue;
     }
-  });
-  flushList('end');
+
+    // Paragraph (gather consecutive non-special lines)
+    const paraLines: string[] = [line];
+    i++;
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^(#{1,4}\s|```|>|[-*•]\s|\d+\.\s|[-*_]{3,}$)/.test(lines[i].trim()) &&
+      !(lines[i].trim().includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
+    ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    blocks.push(
+      <p key={`p-${i}`} className="hz-md-p">
+        {renderInline(paraLines.join(' '), citations, onSelectCitation)}
+      </p>,
+    );
+  }
 
   return <div className="hz-md">{blocks}</div>;
 };
-

@@ -43,7 +43,7 @@ export const APP_CONFIG = {
   // LLM generation configuration
   llm: {
     temperature: 0.1,
-    maxOutputTokens: 800,
+    maxOutputTokens: 2048, // allows complete multi-question answers, tables, and structured business recommendations
     conversationMemoryLimit: 6, // last 6 messages
   },
 

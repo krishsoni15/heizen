@@ -5,6 +5,7 @@ import { GeminiService } from '../ai/gemini.service';
 import {
   HEIZEN_STRICT_SYSTEM_PROMPT,
   INTENT_CLASSIFICATION_PROMPT,
+  MULTI_QUERY_DECOMPOSE_PROMPT,
   QUERY_REWRITE_PROMPT,
   REQUIREMENT_EXTRACTION_PROMPT,
 } from '../ai/prompts';
@@ -267,6 +268,38 @@ export class ChatService {
     }
   }
 
+  /** Decompose multi-question messages into individual sub-queries (max 5) */
+  private async decomposeQueries(message: string, rewrittenQuery: string): Promise<string[]> {
+    const questionMarks = (message.match(/\?/g) || []).length;
+    const looksMulti = questionMarks >= 2 || /\b(and also|also tell|plus\b|additionally)\b/i.test(message);
+    if (!looksMulti) return [rewrittenQuery];
+
+    // Fast deterministic split on '?' when Gemini is unavailable or fails
+    const fallbackSplit = message
+      .split(/\?+/)
+      .map((p) => p.replace(/^[\s,.;:-]+/, '').trim())
+      .filter((p) => p.length >= 6)
+      .slice(0, 5);
+
+    if (!this.gemini.isConfigured()) {
+      return fallbackSplit.length >= 2 ? fallbackSplit : [rewrittenQuery];
+    }
+
+    try {
+      const res = await this.gemini.generateJson<{ queries?: string[] }>(
+        MULTI_QUERY_DECOMPOSE_PROMPT,
+        message,
+        240,
+      );
+      if (Array.isArray(res?.queries) && res.queries.length >= 2) {
+        return res.queries.map((q) => q.trim()).filter((q) => q.length >= 4).slice(0, 5);
+      }
+    } catch {
+      // Fallback cleanly to deterministic split
+    }
+    return fallbackSplit.length >= 2 ? fallbackSplit : [rewrittenQuery];
+  }
+
   /** Separate requirement extraction so JSON/parse failures never abort chat answers */
   private async extractRequirementsSafe(
     history: ChatHistoryMessage[],
@@ -456,9 +489,13 @@ export class ChatService {
       return { reply: OUT_OF_SCOPE_RESPONSE, citations: [], telemetry, requirements: null, conversationState };
     }
 
-    // 5. Query rewriting + Hybrid RAG with RRF (k=60) + Case-Study Boost + MMR
+    // 5. Query rewriting + Multi-Question Decomposition + Hybrid RAG (RRF k=60 + Case-Study Boost + MMR)
     const rewrittenQuery = await this.rewriteQuery(message, history, safePageContext);
-    const ragResult = await this.rag.runPipeline(rewrittenQuery);
+    const subQueries = await this.decomposeQueries(message, rewrittenQuery);
+    const ragResult =
+      subQueries.length > 1
+        ? await this.rag.runMultiQueryPipeline(subQueries)
+        : await this.rag.runPipeline(rewrittenQuery);
     const { retrieval, citations, contextText, grounded } = ragResult;
 
     const selectedChunkTelemetry = retrieval.chunks.map((c) => ({

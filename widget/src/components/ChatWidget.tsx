@@ -444,10 +444,7 @@ export const ChatWidget: React.FC = () => {
                             <span className="hz-source-title">
                               [{c.index}] {c.title}
                             </span>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                              <span className="hz-source-score">{Math.round(c.score * 100)}%</span>
-                              <ArrowUpRight size={12} />
-                            </span>
+                            <ArrowUpRight size={12} style={{ flexShrink: 0, opacity: 0.7 }} />
                           </a>
                         ))}
                       </div>
