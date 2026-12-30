@@ -269,10 +269,16 @@ const server = http.createServer((req, res) => {
     return proxyToBackend(req, res);
   }
 
-  // Serve embeddable React chat widget bundle
+  // Serve embeddable React chat widget bundle (check widget/dist and assets/js fallback for serverless)
   if (pathname === '/widget/heizen-ai-widget.js') {
-    const widgetPath = path.join(ROOT, 'widget', 'dist', 'heizen-ai-widget.js');
-    if (fs.existsSync(widgetPath)) {
+    const candidates = [
+      path.join(ROOT, 'widget', 'dist', 'heizen-ai-widget.js'),
+      path.join(ROOT, 'assets', 'js', 'heizen-ai-widget.js'),
+      path.join(process.cwd(), 'widget', 'dist', 'heizen-ai-widget.js'),
+      path.join(process.cwd(), 'assets', 'js', 'heizen-ai-widget.js'),
+    ];
+    const widgetPath = candidates.find((p) => fs.existsSync(p));
+    if (widgetPath) {
       const stat = fs.statSync(widgetPath);
       res.writeHead(200, {
         'Content-Type': 'application/javascript; charset=utf-8',
@@ -281,6 +287,8 @@ const server = http.createServer((req, res) => {
       });
       return fs.createReadStream(widgetPath).pipe(res);
     }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('404 Not Found: widget bundle');
   }
 
   // Local dev-only Explore Architecture dashboard (/architecture)

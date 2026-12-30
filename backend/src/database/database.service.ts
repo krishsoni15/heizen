@@ -152,10 +152,23 @@ export class DatabaseService implements OnModuleInit {
     };
   }
 
+  private resolveKnowledgePath(): string {
+    const candidates = [
+      this.knowledgePath,
+      path.join(process.cwd(), 'data', 'knowledge_store.json'),
+      path.join(process.cwd(), 'backend', 'data', 'knowledge_store.json'),
+      path.join(__dirname, '..', '..', 'data', 'knowledge_store.json'),
+      path.join('/var/task', 'data', 'knowledge_store.json'),
+      path.join('/var/task', 'backend', 'data', 'knowledge_store.json'),
+    ];
+    return candidates.find((p) => fs.existsSync(p)) || this.knowledgePath;
+  }
+
   private loadLocalStores(): void {
     try {
-      if (fs.existsSync(this.knowledgePath)) {
-        const raw = fs.readFileSync(this.knowledgePath, 'utf8');
+      const kp = this.resolveKnowledgePath();
+      if (fs.existsSync(kp)) {
+        const raw = fs.readFileSync(kp, 'utf8');
         const parsed = JSON.parse(raw) as LocalKnowledgeStore;
         this.localKnowledge = {
           documents: Array.isArray(parsed.documents) ? parsed.documents : [],
